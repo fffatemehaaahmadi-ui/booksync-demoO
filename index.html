@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بوک‌سینک (BookSync) — اسکن شابک با منبع اختصاصی</title>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #16181d;
+      --muted: #5f6672;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --success: #15803d;
+      --border: #e2e6ec;
+      --soft: #f8fafc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Tahoma, "Vazirmatn", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand h1 { margin: 0; font-size: 1.25rem; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; }
+    .container {
+      max-width: 1120px;
+      margin: 24px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 20px;
+    }
+    @media (max-width: 860px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.88rem;
+    }
+    .btn:hover:not(:disabled) { background: #f1f5f9; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    #reader {
+      width: 100%;
+      min-height: 220px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      background: #fafafa;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    @media (max-width: 560px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    .full { grid-column: 1 / -1; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.85rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 6px;
+      text-align: right;
+    }
+    th { background: var(--soft); color: var(--muted); font-weight: 600; }
+    .status {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 8px;
+      min-height: 22px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .preview-box {
+      margin-top: 14px;
+      padding: 12px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .preview-box h3 { margin: 0 0 6px; font-size: 0.92rem; }
+    pre {
+      margin: 0;
+      direction: ltr;
+      text-align: left;
+      overflow-x: auto;
+      font-size: 0.78rem;
+      background: #fff;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>بوک‌سینک (BookSync) — دموی MVP</h1>
+      <p>اتصال اسکنر شابک به منبع کتاب‌های شما و خروجی اکسل حسابداری</p>
+    </div>
+    <div class="row" style="margin:0;">
+      <label for="softwareSelect" style="align-self:center;margin:0;">نرم‌افزار حسابداری:</label>
+      <select id="softwareSelect" style="width:auto;">
+        <option value="holoo">هلو (Holoo)</option>
+        <option value="sepidar">سپیدار (Sepidar)</option>
+        <option value="generic">عمومی / اکسل استاندارد</option>
+      </select>
+      <button class="btn btn-success" id="exportBtn">دانلود خروجی اکسل (CSV)</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <section class="card">
+      <h2>۱. اسکن شابک کتاب با دوربین</h2>
+      <div class="row">
+        <button class="btn btn-primary" id="startCamBtn">روشن کردن دوربین</button>
+        <button class="btn" id="stopCamBtn" disabled>قطع دوربین</button>
+      </div>
+
+      <div id="reader"></div>
+
+      <div class="row" style="margin-bottom:0;">
+        <input type="text" id="manualIsbn" placeholder="تست دستی شابک (مثلاً 9786009614196)" style="flex:1;" />
+        <button class="btn" id="lookupBtn">جستجو در منبع</button>
+      </div>
+      <div class="status" id="statusMsg">دوربین را روشن کنید و بارکد پشت جلد کتاب را مقابل کادر بگیرید.</div>
+    </section>
+
+    <section class="card">
+      <h2>۲. ایستگاه ویرایش و ثبت در لیست محموله</h2>
+      <form id="bookForm" class="form-grid">
+        <div>
+          <label for="isbn">شابک (ISBN)</label>
+          <input type="text" id="isbn" required />
+        </div>
+        <div>
+          <label for="edition">نوبت چاپ</label>
+          <input type="text" id="edition" value="چاپ اول" />
+        </div>
+        <div class="full">
+          <label for="title">نام کتاب</label>
+          <input type="text" id="title" required />
+        </div>
+        <div>
+          <label for="author">پدیدآور / نویسنده</label>
+          <input type="text" id="author" />
+        </div>
+        <div>
+          <label for="publisher">ناشر</label>
+          <input type="text" id="publisher" />
+        </div>
+        <div>
+          <label for="price">قیمت پشت جلد (تومان)</label>
+          <input type="number" id="price" min="0" step="1000" value="250000" />
+        </div>
+        <div>
+          <label for="qty">تعداد در کارتن</label>
+          <input type="number" id="qty" min="1" value="1" />
+        </div>
+        <div class="full row" style="margin-top:6px;">
+          <button type="submit" class="btn btn-primary">افزودن به لیست ثبت</button>
+          <button type="button" class="btn" id="clearFormBtn">پاک کردن فرم</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card full" style="grid-column: 1 / -1;">
+      <div class="toolbar">
+        <h2 style="margin:0;">۳. اقلام آماده انتقال به نرم‌افزار مالی (<span id="itemCount">0</span> عنوان)</h2>
+        <button class="btn" id="clearListBtn">پاک کردن لیست</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ردیف</th>
+              <th>شابک</th>
+              <th>نام کتاب</th>
+              <th>پدیدآور</th>
+              <th>ناشر</th>
+              <th>چاپ</th>
+              <th>قیمت (تومان)</th>
+              <th>تعداد</th>
+              <th>حذف</th>
+            </tr>
+          </thead>
+          <tbody id="itemsBody">
+            <tr>
+              <td colspan="9" style="text-align:center;color:#64748b;">هنوز کتابی به لیست اضافه نشده است.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="preview-box">
+        <h3>پیش‌نمایش خروجی نگاشت‌شده (<span id="previewSoftwareLabel">هلو (Holoo)</span>)</h3>
+        <pre id="csvPreview">پس از افزودن کتاب به لیست، خروجی آماده دانلود اینجا نمایش داده می‌شود.</pre>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // منبع کتاب‌های اختصاصی شما
+    const CUSTOM_BOOKS = {
+      "9786009614196": {
+        title: "کار باید تشکیلاتی باشد",
+        author: "محمود زارعی",
+        publisher: "شهید کاظمی",
+        edition: "چاپ 23",
+        price: 120000
+      },
+      "9789644111204": {
+        title: "نقد و بررسی مکاتب اخلاقی",
+        author: "",
+        publisher: "",
+        edition: "چاپ اول",
+        price: 250000
+      }
+    };
+
+    let scannedItems = [];
+    let html5QrCode = null;
+
+    const statusEl = document.getElementById("statusMsg");
+    const itemsBody = document.getElementById("itemsBody");
+    const itemCountEl = document.getElementById("itemCount");
+    const softwareSelect = document.getElementById("softwareSelect");
+    const csvPreviewEl = document.getElementById("csvPreview");
+    const previewSoftwareLabel = document.getElementById("previewSoftwareLabel");
+    const startBtn = document.getElementById("startCamBtn");
+    const stopBtn = document.getElementById("stopCamBtn");
+
+    function setStatus(msg) {
+      statusEl.textContent = msg;
+    }
+
+    function escapeCsv(val) {
+      const s = String(val ?? "").replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    function buildExportData() {
+      const software = softwareSelect.value;
+      let headers = [];
+      let rows = [];
+
+      if (software === "holoo") {
+        headers = ["کد_بارکد_شابک", "نام_کالا_هلو", "موجودی_اولیه", "فی_فروش", "توضیحات_چاپ_و_ناشر"];
+        rows = scannedItems.map((it) => [
+          it.isbn,
+          `${it.title} (${it.edition || "چاپ اول"})`,
+          it.qty,
+          it.price,
+          `پدیدآور: ${it.author || "-"} | ناشر: ${it.publisher || "-"}`
+        ]);
+      } else if (software === "sepidar") {
+        headers = ["ItemCode", "Barcode", "Title", "Quantity", "UnitPrice", "Publisher"];
+        rows = scannedItems.map((it, i) => [
+          `BK-${1001 + i}`,
+          it.isbn,
+          it.title,
+          it.qty,
+          it.price,
+          it.publisher || ""
+        ]);
+      } else {
+        headers = ["شابک", "نام کتاب", "پدیدآور", "ناشر", "نوبت چاپ", "قیمت", "تعداد"];
+        rows = scannedItems.map((it) => [
+          it.isbn, it.title, it.author, it.publisher, it.edition, it.price, it.qty
+        ]);
+      }
+
+      const csvText = [headers, ...rows].map((r) => r.map(escapeCsv).join(",")).join("\r\n");
+      return { software, csvText };
+    }
+
+    function updatePreview() {
+      previewSoftwareLabel.textContent = softwareSelect.options[softwareSelect.selectedIndex].text;
+      if (scannedItems.length === 0) {
+        csvPreviewEl.textContent = "پس از افزودن کتاب به لیست، خروجی آماده دانلود اینجا نمایش داده می‌شود.";
+        return;
+      }
+      csvPreviewEl.textContent = buildExportData().csvText;
+    }
+
+    function fillBookForm(rawIsbn, fromCamera = false) {
+      const cleanIsbn = String(rawIsbn || "").replace(/[^0-9]/g, "");
+      const found = CUSTOM_BOOKS[cleanIsbn];
+      document.getElementById("isbn").value = cleanIsbn || rawIsbn;
+
+      if (found) {
+        document.getElementById("title").value = found.title;
+        document.getElementById("author").value = found.author;
+        document.getElementById("publisher").value = found.publisher;
+        document.getElementById("edition").value = found.edition;
+        document.getElementById("price").value = found.price;
+        document.getElementById("qty").value = 1;
+        setStatus(
+          (fromCamera ? "بارکد خوانده شد (" + cleanIsbn + ")؛ " : "") +
+          "کتاب «" + found.title + "» از منبع اختصاصی شما پیدا شد."
+        );
+      } else {
+        document.getElementById("title").value = "";
+        document.getElementById("author").value = "";
+        document.getElementById("publisher").value = "";
+        document.getElementById("edition").value = "چاپ اول";
+        document.getElementById("price").value = 200000;
+        document.getElementById("qty").value = 1;
+        setStatus("شابک " + cleanIsbn + " در منبع CUSTOM_BOOKS شما نبود؛ اطلاعات را دستی وارد کنید.");
+      }
+    }
+
+    function renderTable() {
+      itemCountEl.textContent = scannedItems.length;
+      if (scannedItems.length === 0) {
+        itemsBody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#64748b;">هنوز کتابی به لیست اضافه نشده است.</td></tr>';
+        updatePreview();
+        return;
+      }
+      itemsBody.innerHTML = scannedItems.map((item, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${item.isbn}</td>
+          <td>${item.title}</td>
+          <td>${item.author || "-"}</td>
+          <td>${item.publisher || "-"}</td>
+          <td>${item.edition || "-"}</td>
+          <td>${Number(item.price).toLocaleString("fa-IR")}</td>
+          <td>${item.qty}</td>
+          <td><button class="btn" onclick="removeItem(${idx})">حذف</button></td>
+        </tr>
+      `).join("");
+      updatePreview();
+    }
+
+    window.removeItem = function(index) {
+      scannedItems.splice(index, 1);
+      renderTable();
+    };
+
+    document.getElementById("lookupBtn").addEventListener("click", () => {
+      const val = document.getElementById("manualIsbn").value.trim();
+      if (!val) {
+        setStatus("لطفاً یک شابک وارد کنید.");
+        return;
+      }
+      fillBookForm(val, false);
+    });
+
+    document.getElementById("bookForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const item = {
+        isbn: document.getElementById("isbn").value.trim(),
+        title: document.getElementById("title").value.trim(),
+        author: document.getElementById("author").value.trim(),
+        publisher: document.getElementById("publisher").value.trim(),
+        edition: document.getElementById("edition").value.trim(),
+        price: Number(document.getElementById("price").value || 0),
+        qty: Number(document.getElementById("qty").value || 1)
+      };
+      if (!item.isbn || !item.title) return;
+      scannedItems.push(item);
+      renderTable();
+      setStatus("«" + item.title + "» به لیست محموله اضافه شد.");
+    });
+
+    document.getElementById("clearFormBtn").addEventListener("click", () => {
+      document.getElementById("bookForm").reset();
+      setStatus("فرم پاک شد.");
+    });
+
+    document.getElementById("clearListBtn").addEventListener("click", () => {
+      scannedItems = [];
+      renderTable();
+      setStatus("لیست محموله خالی شد.");
+    });
+
+    softwareSelect.addEventListener("change", updatePreview);
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      if (scannedItems.length === 0) {
+        setStatus("ابتدا حداقل یک کتاب را به لیست اضافه کنید.");
+        return;
+      }
+      const { software, csvText } = buildExportData();
+      const blob = new Blob(["\uFEFF" + csvText], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `booksync-${software}-export.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus("فایل خروجی برای قالب «" + software + "» دانلود شد.");
+    });
+
+    async function stopCamera() {
+      if (html5QrCode) {
+        try {
+          await html5QrCode.stop();
+          await html5QrCode.clear();
+        } catch (e) {}
+        html5QrCode = null;
+      }
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+    }
+
+    startBtn.addEventListener("click", async () => {
+      if (!window.Html5Qrcode) {
+        setStatus("کتابخانه اسکن بارکد بارگذاری نشد؛ از جستجوی دستی استفاده کنید.");
+        return;
+      }
+      try {
+        html5QrCode = new Html5Qrcode("reader");
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 260, height: 130 } },
+          async (decodedText) => {
+            await stopCamera();
+            fillBookForm(decodedText, true);
+          },
+          () => {}
+        );
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        setStatus("دوربین روشن است؛ بارکد شابک کتاب را مقابل کادر قرار دهید.");
+      } catch (err) {
+        await stopCamera();
+        setStatus("دسترسی به دوربین ممکن نشد (نیاز به HTTPS یا مجوز مرورگر). از جستجوی دستی استفاده کنید.");
+      }
+    });
+
+    stopBtn.addEventListener("click", async () => {
+      await stopCamera();
+      setStatus("دوربین متوقف شد.");
+    });
+  </script>
+</body>
+</html>
