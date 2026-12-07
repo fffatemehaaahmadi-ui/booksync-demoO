@@ -164,7 +164,7 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 10px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       font-size: 0.84rem;
     }
     pre {
@@ -229,6 +229,11 @@
       <div class="invoice-box">
         <strong>ردیف‌های فاکتور پخش محموله:</strong>
         <div id="invoiceRowsList" style="margin-top:6px;font-size:0.82rem;"></div>
+      </div>
+
+      <div class="row" style="margin-bottom:12px;">
+        <label for="invoiceExcelInput" style="margin:0;">وارد کردن فایل اکسل سامانه حسابداری / فاکتور:</label>
+        <input type="file" id="invoiceExcelInput" accept=".xlsx,.xls,.csv" style="width:auto;max-width:100%;" />
       </div>
 
       <div id="multiPrintAlert" class="multi-print-alert"></div>
@@ -422,6 +427,54 @@
         </div>
       `).join("");
     }
+
+    document.getElementById("invoiceExcelInput").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !window.XLSX) return;
+
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+
+        const importedRows = rows
+          .map((row, idx) => {
+            const rawTitle = String(
+              row["نام کالا"] || row["نام کتاب"] || row["عنوان"] || row["Title"] || row["ItemName"] || ""
+            ).trim();
+            const qty = Number(row["تعداد"] || row["تعداد خرید"] || row["Qty"] || row["Quantity"] || 1);
+            const price = Number(
+              row["قیمت"] || row["فی فروش"] || row["فی"] || row["Price"] || row["UnitPrice"] || 0
+            );
+            const discount = Number(
+              row["تخفیف"] || row["درصد تخفیف"] || row["Discount"] || row["DiscountPercent"] || 0
+            );
+
+            if (!rawTitle) return null;
+            return {
+              id: idx + 1,
+              rawTitle,
+              qty: Number.isFinite(qty) && qty > 0 ? qty : 1,
+              price: Number.isFinite(price) && price >= 0 ? price : 0,
+              discount: Number.isFinite(discount) && discount >= 0 ? discount : 0
+            };
+          })
+          .filter(Boolean);
+
+        if (importedRows.length === 0) {
+          setStatus("فایل اکسل خوانده شد، اما ردیف معتبری با ستون عنوان/نام کتاب پیدا نشد.");
+          return;
+        }
+
+        INVOICE_ROWS.length = 0;
+        INVOICE_ROWS.push(...importedRows);
+        renderInvoiceList();
+        setStatus(`تعداد ${importedRows.length} ردیف از فایل «${file.name}» وارد شد.`);
+      } catch (err) {
+        setStatus("خطا در خواندن فایل اکسل ورودی؛ مطمئن شوید فایل سالم و با فرمت xlsx یا csv است.");
+      }
+    });
 
     function applyInvoiceMatch(book) {
       multiPrintAlert.style.display = "none";
@@ -642,7 +695,6 @@
     async function decodeFromCanvas(canvas) {
       if (!canvas) return null;
 
-      // ۱. تلاش با BarcodeDetector بومی مرورگر در صورت پشتیبانی
       if ("BarcodeDetector" in window) {
         try {
           const detector = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128"] });
@@ -653,7 +705,6 @@
         } catch (e) {}
       }
 
-      // ۲. تلاش با ZXing
       if (zxingReader) {
         try {
           const dataUrl = canvas.toDataURL("image/jpeg", 0.95);
@@ -706,7 +757,6 @@
         isHandlingScan = false;
         setStatus("دوربین روشن است؛ بارکد را افقی داخل کادر آبی بگیرید و دکمه «ثبت عکس و خواندن بارکد» را بزنید.");
 
-        // پایش آرام پس‌زمینه برای تشخیص خودکار در صورت واضح بودن
         liveScanTimer = setInterval(async () => {
           if (isHandlingScan || videoEl.readyState < 2) return;
           const raw = await decodeFromCanvas(buildCroppedCanvas(1));
