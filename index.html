@@ -88,7 +88,7 @@
     .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
     #reader {
       width: 100%;
-      min-height: 220px;
+      min-height: 230px;
       border: 2px dashed #94a3b8;
       border-radius: 10px;
       overflow: hidden;
@@ -141,7 +141,7 @@
       margin-bottom: 12px;
       display: none;
     }
-    .db-box {
+    .invoice-box {
       background: var(--soft);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -180,37 +180,24 @@
   </header>
 
   <div class="container">
-    <!-- ستون اول: منبع داده اکسل + اسکنر هوشمند شابک -->
+    <!-- ستون اول: اسکنر شابک -->
     <section class="card">
-      <h2><span class="badge">گام ۱</span> اتصال منبع کتاب (اکسل) و اسکن بارکد</h2>
-
-      <div class="db-box">
-        <div class="row" style="justify-content:space-between;margin-bottom:6px;">
-          <strong>منبع کتاب‌شناسی فعال: <span id="dbCount">2</span> عنوان کتاب</strong>
-          <button class="btn" id="downloadSampleDbBtn" type="button">دانلود نمونه اکسل منبع</button>
-        </div>
-        <div class="row" style="margin-bottom:0;">
-          <input type="file" id="excelDbInput" accept=".xlsx,.xls,.csv" style="flex:1;background:#fff;" />
-        </div>
-        <div style="color:var(--muted);font-size:0.78rem;margin-top:4px;">
-          می‌توانید فایل اکسل کتاب‌های خودتان (ستون‌های: شابک، نام کتاب، پدیدآور، ناشر، قطع، چاپ، قیمت) را اینجا بارگذاری کنید.
-        </div>
-      </div>
+      <h2><span class="badge">گام ۱</span> اسکن بارکد شابک پشت جلد</h2>
 
       <div class="row">
-        <button class="btn btn-primary" id="startCamBtn">روشن کردن اسکنر شابک</button>
+        <button class="btn btn-primary" id="startCamBtn">روشن کردن دوربین</button>
+        <button class="btn btn-success" id="captureScanBtn" disabled>ثبت عکس و خواندن بارکد</button>
         <button class="btn" id="stopCamBtn" disabled>قطع دوربین</button>
-        <button class="btn" data-sim="9786009614196">تست شابک: کار باید تشکیلاتی باشد</button>
       </div>
 
       <div id="reader"></div>
 
       <div class="row" style="margin-bottom:0;">
-        <input type="text" id="manualIsbn" placeholder="یا شابک ۱۳ رقمی (شروع با 978/979) را وارد کنید..." style="flex:1;" />
+        <input type="text" id="manualIsbn" placeholder="وارد کردن دستی شابک ۱۳ رقمی..." style="flex:1;" />
         <button class="btn" id="lookupBtn">فراخوانی</button>
       </div>
       <div class="status" id="statusMsg">
-        فیلتر هوشمند شابک فعال است: دوربین فقط بارکدهای معتبر ۱۳ رقمی (شروع با 978 یا 979) را می‌خواند و سایر اعداد روی جلد را نادیده می‌گیرد.
+        دوربین را روشن کنید، بارکد را افقی داخل کادر بگیرید و روی «ثبت عکس و خواندن بارکد» بزنید (یا منتظر تشخیص خودکار بمانید).
       </div>
     </section>
 
@@ -218,14 +205,8 @@
     <section class="card">
       <h2><span class="badge">گام ۲</span> تطبیق با فاکتور پخش و ایستگاه ویرایش زنده</h2>
 
-      <div class="db-box">
-        <div class="row" style="justify-content:space-between;margin-bottom:4px;">
-          <strong>فاکتور پخش بارگذاری‌شده (نمونه محموله امروز):</strong>
-          <button class="btn" id="resetInvoiceBtn" type="button">بازنشانی فاکتور نمونه</button>
-        </div>
-        <div style="font-size:0.8rem;color:var(--muted);">
-          فاکتور پخش شابک ندارد؛ با اسکن بارکد کتاب، ردیف متناظر در فاکتور (تعداد و تخفیف) خودکار پیدا می‌شود.
-        </div>
+      <div class="invoice-box">
+        <strong>ردیف‌های فاکتور پخش محموله:</strong>
         <div id="invoiceRowsList" style="margin-top:6px;font-size:0.82rem;"></div>
       </div>
 
@@ -307,7 +288,7 @@
 
       <div style="margin-top:14px;background:var(--soft);border:1px solid var(--border);border-radius:10px;padding:12px;">
         <div class="row" style="justify-content:space-between;">
-          <strong>پیش‌نمایش فایل اکسل خروجی برای <span id="previewSoftwareLabel">هلو (Holoo)</span> (تعریف کالا + فاکتور خرید)</strong>
+          <strong>پیش‌نمایش فایل اکسل خروجی برای <span id="previewSoftwareLabel">هلو (Holoo)</span></strong>
         </div>
         <pre id="csvPreview">پس از تأیید کتاب، ساختار استاندارد ستون‌های حسابداری اینجا نمایش داده می‌شود.</pre>
       </div>
@@ -315,7 +296,10 @@
   </div>
 
   <script>
-    // ۱. پایگاه داده کتاب‌ها (پیش‌فرض + قابل جایگزینی با آپلود فایل اکسل)
+    // مسیر فایل اکسل متصل در پس‌زمینه (در کنار index.html در مخزن قرار بگیرد)
+    const EXCEL_SOURCE_URL = "./books.xlsx";
+
+    // منبع پشتیبان در صورت عدم دسترسی به فایل اکسل
     let BOOKS_DB = {
       "9786009614196": {
         title: "کار باید تشکیلاتی باشد",
@@ -327,24 +311,56 @@
       },
       "9789644111204": {
         title: "نقد و بررسی مکاتب اخلاقی",
-        author: "مصباح یزدی",
-        publisher: "مؤسسه آموزشی و پژوهشی امام خمینی",
-        cut: "وزیری / گالینگور",
-        edition: "چاپ 12",
+        author: "",
+        publisher: "",
+        cut: "وزیری",
+        edition: "چاپ اول",
         price: 250000
       }
     };
 
-    // ۲. ردیف‌های فاکتور پخش نمونه (بدون شابک، شامل سناریوی چندچاپی طبق اسلاید ۴ و ۵)
-    const DEFAULT_INVOICE = [
+    async function loadExcelSourceInBackground() {
+      if (!window.XLSX) return;
+      try {
+        const res = await fetch(EXCEL_SOURCE_URL, { cache: "no-store" });
+        if (!res.ok) return;
+        const buf = await res.arrayBuffer();
+        const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+
+        const loadedDb = {};
+        rows.forEach((row) => {
+          const cleanIsbn = String(row["شابک"] || row["ISBN"] || row["isbn"] || "").replace(/[^0-9]/g, "");
+          if (cleanIsbn.length === 13) {
+            loadedDb[cleanIsbn] = {
+              title: String(row["نام کتاب"] || row["عنوان"] || row["Title"] || "").trim(),
+              author: String(row["پدیدآور"] || row["نویسنده"] || row["Author"] || "").trim(),
+              publisher: String(row["ناشر"] || row["Publisher"] || "").trim(),
+              cut: String(row["قطع"] || row["Cut"] || "رقعی / شومیز").trim(),
+              edition: String(row["نوبت چاپ"] || row["چاپ"] || row["Edition"] || "چاپ اول").trim(),
+              price: Number(row["قیمت"] || row["Price"] || 0)
+            };
+          }
+        });
+
+        if (Object.keys(loadedDb).length > 0) {
+          BOOKS_DB = { ...BOOKS_DB, ...loadedDb };
+        }
+      } catch (err) {
+        // در صورت نبودن فایل اکسل یا باز بودن محلی بدون سرور، از منبع داخلی استفاده می‌شود
+      }
+    }
+
+    const INVOICE_ROWS = [
       { id: 1, rawTitle: "کار باید تشکیلاتی باشد (چاپ قدیم)", qty: 5, price: 85000, discount: 35 },
       { id: 2, rawTitle: "کار باید تشکیلاتی باشد (چاپ جدید)", qty: 12, price: 120000, discount: 38 },
       { id: 3, rawTitle: "نقد و بررسی مکاتب اخلاقی", qty: 8, price: 250000, discount: 30 }
     ];
 
-    let invoiceRows = JSON.parse(JSON.stringify(DEFAULT_INVOICE));
     let scannedItems = [];
     let html5QrCode = null;
+    let isHandlingScan = false;
 
     const statusEl = document.getElementById("statusMsg");
     const itemsBody = document.getElementById("itemsBody");
@@ -354,13 +370,13 @@
     const previewSoftwareLabel = document.getElementById("previewSoftwareLabel");
     const multiPrintAlert = document.getElementById("multiPrintAlert");
     const startBtn = document.getElementById("startCamBtn");
+    const captureBtn = document.getElementById("captureScanBtn");
     const stopBtn = document.getElementById("stopCamBtn");
 
     function setStatus(msg) {
       statusEl.textContent = msg;
     }
 
-    // اعتبارسنجی ریاضی و ساختاری شابک ۱۳ رقمی (فقط 978 یا 979 + Check Digit معتبر)
     function isValidIsbn13(code) {
       const clean = String(code || "").replace(/[^0-9]/g, "");
       if (clean.length !== 13) return false;
@@ -374,93 +390,37 @@
       return checkDigit === Number(clean[12]);
     }
 
-    function updateDbCounter() {
-      document.getElementById("dbCount").textContent = Object.keys(BOOKS_DB).length;
-    }
-
     function renderInvoiceList() {
       const container = document.getElementById("invoiceRowsList");
-      container.innerHTML = invoiceRows.map((r) => `
-        <div style="padding:4px 6px;border-bottom:1px dashed #cbd5e1;display:flex;justify-content:space-between;">
+      container.innerHTML = INVOICE_ROWS.map((r) => `
+        <div style="padding:4px 6px;border-bottom:1px dashed #cbd5e1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
           <span>ردیف ${r.id}: <strong>${r.rawTitle}</strong></span>
           <span>تعداد: ${r.qty} | قیمت: ${r.price.toLocaleString("fa-IR")} ت | تخفیف: ${r.discount}٪</span>
         </div>
       `).join("");
     }
 
-    // خواندن فایل اکسل یا CSV آپلودشده به عنوان منبع کتاب‌ها
-    document.getElementById("excelDbInput").addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        try {
-          const data = new Uint8Array(evt.target.result);
-          const workbook = XLSX.read(data, { type: "array" });
-          const sheet = workbook.Sheets[workbook.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json(sheet);
-          let added = 0;
-          rows.forEach((row) => {
-            const rawIsbn = String(row["شابک"] || row["ISBN"] || row["isbn"] || "").replace(/[^0-9]/g, "");
-            if (rawIsbn.length === 13) {
-              BOOKS_DB[rawIsbn] = {
-                title: row["نام کتاب"] || row["عنوان"] || row["Title"] || "بدون عنوان",
-                author: row["پدیدآور"] || row["نویسنده"] || row["Author"] || "",
-                publisher: row["ناشر"] || row["Publisher"] || "",
-                cut: row["قطع"] || row["Cut"] || "رقعی / شومیز",
-                edition: row["نوبت چاپ"] || row["چاپ"] || row["Edition"] || "چاپ اول",
-                price: Number(row["قیمت"] || row["Price"] || 0)
-              };
-              added++;
-            }
-          });
-          updateDbCounter();
-          setStatus(`فایل اکسل خوانده شد: ${added} کتاب معتبر به منبع بوک‌سینک اضافه شد.`);
-        } catch (err) {
-          setStatus("خطا در خواندن فایل اکسل؛ مطمئن شوید ستون شابک در فایل وجود دارد.");
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    });
-
-    // دانلود نمونه اکسل منبع کتاب‌ها
-    document.getElementById("downloadSampleDbBtn").addEventListener("click", () => {
-      const sampleRows = Object.entries(BOOKS_DB).map(([isbn, b]) => ({
-        "شابک": isbn,
-        "نام کتاب": b.title,
-        "پدیدآور": b.author,
-        "ناشر": b.publisher,
-        "قطع": b.cut,
-        "نوبت چاپ": b.edition,
-        "قیمت": b.price
-      }));
-      const ws = XLSX.utils.json_to_sheet(sampleRows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "BooksSource");
-      XLSX.writeFile(wb, "BookSync-Source-Template.xlsx");
-    });
-
     function applyInvoiceMatch(book) {
       multiPrintAlert.style.display = "none";
       multiPrintAlert.innerHTML = "";
       if (!book) return;
 
-      const matches = invoiceRows.filter((r) =>
-        r.rawTitle.includes(book.title.split(" ")[0]) && r.rawTitle.includes(book.title.split(" ")[1] || "")
+      const words = book.title.split(" ").filter(Boolean);
+      const matches = INVOICE_ROWS.filter((r) =>
+        words.slice(0, 2).every((w) => r.rawTitle.includes(w))
       );
 
       if (matches.length === 1) {
         document.getElementById("qty").value = matches[0].qty;
         document.getElementById("discount").value = matches[0].discount;
       } else if (matches.length > 1) {
-        // تطبیق هوشمند بر اساس قیمت یا نمایش انتخاب سریع چندچاپی (اسلاید ۴ و ۵)
         const exactPriceMatch = matches.find((m) => m.price === book.price) || matches[0];
         document.getElementById("qty").value = exactPriceMatch.qty;
         document.getElementById("discount").value = exactPriceMatch.discount;
 
         multiPrintAlert.style.display = "block";
         multiPrintAlert.innerHTML = `
-          <strong>هشدار تداخل چاپ در فاکتور:</strong> برای «${book.title}» چند ردیف در فاکتور وجود دارد. بر اساس قیمت (${book.price.toLocaleString("fa-IR")} ت) ردیف ${exactPriceMatch.id} انتخاب شد، یا ردیف دلخواه را لمس کنید:
+          <strong>تطبیق چندچاپی در فاکتور:</strong> برای «${book.title}» چند ردیف در فاکتور وجود دارد. بر اساس قیمت (${book.price.toLocaleString("fa-IR")} ت) ردیف ${exactPriceMatch.id} اعمال شد یا ردیف موردنظر را انتخاب کنید:
           <div class="row" style="margin-top:6px;margin-bottom:0;">
             ${matches.map((m) => `
               <button type="button" class="btn" onclick="selectInvoiceRow(${m.id})">
@@ -473,19 +433,19 @@
     }
 
     window.selectInvoiceRow = function(rowId) {
-      const row = invoiceRows.find((r) => r.id === rowId);
+      const row = INVOICE_ROWS.find((r) => r.id === rowId);
       if (!row) return;
       document.getElementById("qty").value = row.qty;
       document.getElementById("discount").value = row.discount;
       document.getElementById("price").value = row.price;
-      setStatus(`ردیف ${row.id} فاکتور انتخاب و اعمال شد.`);
+      setStatus(`ردیف ${row.id} فاکتور اعمال شد.`);
     };
 
     function fillBookForm(rawIsbn, fromCamera = false) {
       const cleanIsbn = String(rawIsbn || "").replace(/[^0-9]/g, "");
       if (!isValidIsbn13(cleanIsbn)) {
-        setStatus(`کد «${cleanIsbn}» یک شابک معتبر ۱۳ رقمی (شروع با 978/979) نیست و نادیده گرفته شد.`);
-        return;
+        setStatus("بارکد شابک معتبر تشخیص داده نشد؛ بارکد را صاف و واضح داخل کادر بگیرید و دوباره امتحان کنید.");
+        return false;
       }
 
       const found = BOOKS_DB[cleanIsbn];
@@ -500,8 +460,8 @@
         document.getElementById("price").value = found.price;
         applyInvoiceMatch(found);
         setStatus(
-          (fromCamera ? "✅ بارکد معتبر شابک اسکن شد (" + cleanIsbn + "): " : "") +
-          `شناسنامه «${found.title}» (${found.edition}) بارگذاری و با فاکتور تطبیق داده شد.`
+          (fromCamera ? "✅ بارکد خوانده شد (" + cleanIsbn + ")؛ " : "") +
+          `اطلاعات «${found.title}» (${found.edition}) بارگذاری شد.`
         );
       } else {
         document.getElementById("title").value = "";
@@ -509,8 +469,9 @@
         document.getElementById("publisher").value = "";
         document.getElementById("cut").value = "رقعی / شومیز";
         document.getElementById("edition").value = "چاپ اول";
-        setStatus(`شابک معتبر ${cleanIsbn} خوانده شد اما در منبع اکسل فعلی نبود؛ مشخصات را تکمیل کنید.`);
+        setStatus(`شابک ${cleanIsbn} خوانده شد؛ مشخصات را بررسی یا تکمیل کنید.`);
       }
+      return true;
     }
 
     function escapeCsv(val) {
@@ -586,10 +547,6 @@
       renderTable();
     };
 
-    document.querySelectorAll("[data-sim]").forEach((btn) => {
-      btn.addEventListener("click", () => fillBookForm(btn.getAttribute("data-sim"), false));
-    });
-
     document.getElementById("lookupBtn").addEventListener("click", () => {
       fillBookForm(document.getElementById("manualIsbn").value.trim(), false);
     });
@@ -623,12 +580,6 @@
       renderTable();
     });
 
-    document.getElementById("resetInvoiceBtn").addEventListener("click", () => {
-      invoiceRows = JSON.parse(JSON.stringify(DEFAULT_INVOICE));
-      renderInvoiceList();
-      setStatus("فاکتور پخش نمونه بازنشانی شد.");
-    });
-
     softwareSelect.addEventListener("change", updatePreview);
 
     document.getElementById("exportBtn").addEventListener("click", () => {
@@ -656,7 +607,17 @@
         html5QrCode = null;
       }
       startBtn.disabled = false;
+      captureBtn.disabled = true;
       stopBtn.disabled = true;
+      isHandlingScan = false;
+    }
+
+    async function onBarcodeDetected(decodedText) {
+      if (isHandlingScan) return;
+      if (!isValidIsbn13(decodedText)) return;
+      isHandlingScan = true;
+      await stopCamera();
+      fillBookForm(decodedText, true);
     }
 
     startBtn.addEventListener("click", async () => {
@@ -674,26 +635,48 @@
           { facingMode: "environment" },
           {
             fps: 15,
-            qrbox: { width: 280, height: 100 },
+            qrbox: { width: 280, height: 110 },
             formatsToSupport: formats
           },
-          async (decodedText) => {
-            // شرط قطعی: فقط شابک 13 رقمی معتبر شروع با 978 یا 979 پذیرفته شود
-            if (!isValidIsbn13(decodedText)) {
-              setStatus(`در حال اسکن... کد نامعتبر (${decodedText}) نادیده گرفته شد؛ بارکد شابک را مقابل کادر بگیرید.`);
-              return;
-            }
-            await stopCamera();
-            fillBookForm(decodedText, true);
-          },
+          onBarcodeDetected,
           () => {}
         );
         startBtn.disabled = true;
+        captureBtn.disabled = false;
         stopBtn.disabled = false;
-        setStatus("دوربین روشن است؛ بارکد میله‌ای شابک (978...) را افقی داخل کادر بگیرید.");
+        isHandlingScan = false;
+        setStatus("دوربین روشن است؛ بارکد را افقی داخل کادر بگیرید و «ثبت عکس و خواندن بارکد» را بزنید.");
       } catch (err) {
         await stopCamera();
-        setStatus("دسترسی به دوربین ممکن نشد. از دکمه تست یا ورود دستی استفاده کنید.");
+        setStatus("دسترسی به دوربین ممکن نشد یا مجوز مرورگر داده نشده است.");
+      }
+    });
+
+    captureBtn.addEventListener("click", async () => {
+      const videoEl = document.querySelector("#reader video");
+      if (!videoEl || !html5QrCode) {
+        setStatus("ابتدا دوربین را روشن کنید.");
+        return;
+      }
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = videoEl.videoWidth || 1280;
+        canvas.height = videoEl.videoHeight || 720;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.95));
+        const file = new File([blob], "barcode-capture.jpg", { type: "image/jpeg" });
+
+        const decoded = await html5QrCode.scanFile(file, true);
+        if (isValidIsbn13(decoded)) {
+          await stopCamera();
+          fillBookForm(decoded, true);
+        } else {
+          setStatus("در عکس گرفته‌شده شابک ۱۳ رقمی معتبر پیدا نشد؛ کمی واضح‌تر بگیرید و دوباره دکمه را بزنید.");
+        }
+      } catch (err) {
+        setStatus("بارکد در عکس تشخیص داده نشد؛ فاصله دوربین را با بارکد تنظیم کنید و دوباره دکمه عکس را بزنید.");
       }
     });
 
@@ -702,8 +685,8 @@
       setStatus("دوربین متوقف شد.");
     });
 
-    updateDbCounter();
     renderInvoiceList();
+    loadExcelSourceInBackground();
   </script>
 </body>
 </html>
