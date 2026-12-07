@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>بوک‌سینک (BookSync) — دستیار هوشمند انبارداری و ثبت فاکتور کتاب‌فروشی</title>
-  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -86,15 +86,33 @@
     .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
     .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
-    #reader {
+    .cam-wrap {
+      position: relative;
       width: 100%;
-      min-height: 230px;
+      min-height: 240px;
       border: 2px dashed #94a3b8;
       border-radius: 10px;
       overflow: hidden;
       margin-bottom: 10px;
       background: #0f172a;
-      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #camVideo {
+      width: 100%;
+      max-height: 320px;
+      object-fit: cover;
+      display: block;
+    }
+    .scan-guide {
+      position: absolute;
+      width: 78%;
+      height: 86px;
+      border: 2px solid #38bdf8;
+      border-radius: 8px;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.35);
+      pointer-events: none;
     }
     .form-grid {
       display: grid;
@@ -190,14 +208,17 @@
         <button class="btn" id="stopCamBtn" disabled>قطع دوربین</button>
       </div>
 
-      <div id="reader"></div>
+      <div class="cam-wrap">
+        <video id="camVideo" playsinline muted autoplay></video>
+        <div class="scan-guide" id="scanGuide" style="display:none;"></div>
+      </div>
 
       <div class="row" style="margin-bottom:0;">
         <input type="text" id="manualIsbn" placeholder="وارد کردن دستی شابک ۱۳ رقمی..." style="flex:1;" />
         <button class="btn" id="lookupBtn">فراخوانی</button>
       </div>
       <div class="status" id="statusMsg">
-        دوربین را روشن کنید، بارکد را افقی داخل کادر بگیرید و روی «ثبت عکس و خواندن بارکد» بزنید (یا منتظر تشخیص خودکار بمانید).
+        دوربین را روشن کنید، بارکد را افقی داخل کادر آبی قرار دهید و روی «ثبت عکس و خواندن بارکد» بزنید.
       </div>
     </section>
 
@@ -296,10 +317,8 @@
   </div>
 
   <script>
-    // مسیر فایل اکسل متصل در پس‌زمینه (در کنار index.html در مخزن قرار بگیرد)
     const EXCEL_SOURCE_URL = "./books.xlsx";
 
-    // منبع پشتیبان در صورت عدم دسترسی به فایل اکسل
     let BOOKS_DB = {
       "9786009614196": {
         title: "کار باید تشکیلاتی باشد",
@@ -347,9 +366,7 @@
         if (Object.keys(loadedDb).length > 0) {
           BOOKS_DB = { ...BOOKS_DB, ...loadedDb };
         }
-      } catch (err) {
-        // در صورت نبودن فایل اکسل یا باز بودن محلی بدون سرور، از منبع داخلی استفاده می‌شود
-      }
+      } catch (err) {}
     }
 
     const INVOICE_ROWS = [
@@ -359,8 +376,12 @@
     ];
 
     let scannedItems = [];
-    let html5QrCode = null;
+    let mediaStream = null;
+    let liveScanTimer = null;
     let isHandlingScan = false;
+    const zxingReader = (window.ZXing && window.ZXing.BrowserMultiFormatReader)
+      ? new window.ZXing.BrowserMultiFormatReader()
+      : null;
 
     const statusEl = document.getElementById("statusMsg");
     const itemsBody = document.getElementById("itemsBody");
@@ -372,6 +393,8 @@
     const startBtn = document.getElementById("startCamBtn");
     const captureBtn = document.getElementById("captureScanBtn");
     const stopBtn = document.getElementById("stopCamBtn");
+    const videoEl = document.getElementById("camVideo");
+    const scanGuide = document.getElementById("scanGuide");
 
     function setStatus(msg) {
       statusEl.textContent = msg;
@@ -444,7 +467,7 @@
     function fillBookForm(rawIsbn, fromCamera = false) {
       const cleanIsbn = String(rawIsbn || "").replace(/[^0-9]/g, "");
       if (!isValidIsbn13(cleanIsbn)) {
-        setStatus("بارکد شابک معتبر تشخیص داده نشد؛ بارکد را صاف و واضح داخل کادر بگیرید و دوباره امتحان کنید.");
+        setStatus(`کد خوانده‌شده (${cleanIsbn || "نامشخص"}) شابک معتبر ۱۳ رقمی نیست؛ بارکد را واضح‌تر بگیرید.`);
         return false;
       }
 
@@ -598,94 +621,131 @@
       setStatus(`فایل خروجی استاندارد برای «${software}» دانلود شد.`);
     });
 
-    async function stopCamera() {
-      if (html5QrCode) {
+    function buildCroppedCanvas(scale = 1) {
+      if (!videoEl.videoWidth || !videoEl.videoHeight) return null;
+      const vw = videoEl.videoWidth;
+      const vh = videoEl.videoHeight;
+      const cropW = Math.floor(vw * 0.82);
+      const cropH = Math.floor(vh * 0.42);
+      const sx = Math.floor((vw - cropW) / 2);
+      const sy = Math.floor((vh - cropH) / 2);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.floor(cropW * scale);
+      canvas.height = Math.floor(cropH * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(videoEl, sx, sy, cropW, cropH, 0, 0, canvas.width, canvas.height);
+      return canvas;
+    }
+
+    async function decodeFromCanvas(canvas) {
+      if (!canvas) return null;
+
+      // ۱. تلاش با BarcodeDetector بومی مرورگر در صورت پشتیبانی
+      if ("BarcodeDetector" in window) {
         try {
-          await html5QrCode.stop();
-          await html5QrCode.clear();
+          const detector = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128"] });
+          const results = await detector.detect(canvas);
+          if (results && results.length > 0 && results[0].rawValue) {
+            return results[0].rawValue.trim();
+          }
         } catch (e) {}
-        html5QrCode = null;
       }
+
+      // ۲. تلاش با ZXing
+      if (zxingReader) {
+        try {
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.95);
+          const result = await zxingReader.decodeFromImageUrl(dataUrl);
+          if (result && result.getText) {
+            return result.getText().trim();
+          }
+        } catch (e) {}
+      }
+
+      return null;
+    }
+
+    async function stopCamera() {
+      if (liveScanTimer) {
+        clearInterval(liveScanTimer);
+        liveScanTimer = null;
+      }
+      if (mediaStream) {
+        mediaStream.getTracks().forEach((t) => t.stop());
+        mediaStream = null;
+      }
+      videoEl.srcObject = null;
+      scanGuide.style.display = "none";
       startBtn.disabled = false;
       captureBtn.disabled = true;
       stopBtn.disabled = true;
       isHandlingScan = false;
     }
 
-    async function onBarcodeDetected(decodedText) {
-      if (isHandlingScan) return;
-      if (!isValidIsbn13(decodedText)) return;
-      isHandlingScan = true;
-      await stopCamera();
-      fillBookForm(decodedText, true);
-    }
-
     startBtn.addEventListener("click", async () => {
-      if (!window.Html5Qrcode) {
-        setStatus("کتابخانه بارکد بارگذاری نشد.");
-        return;
-      }
       try {
-        html5QrCode = new Html5Qrcode("reader");
-        const formats = window.Html5QrcodeSupportedFormats
-          ? [window.Html5QrcodeSupportedFormats.EAN_13]
-          : undefined;
+        await stopCamera();
+        const constraints = {
+          audio: false,
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }
+        };
+        mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+        videoEl.srcObject = mediaStream;
+        await videoEl.play();
 
-        await html5QrCode.start(
-          { facingMode: "environment" },
-          {
-            fps: 15,
-            qrbox: { width: 280, height: 110 },
-            formatsToSupport: formats
-          },
-          onBarcodeDetected,
-          () => {}
-        );
+        scanGuide.style.display = "block";
         startBtn.disabled = true;
         captureBtn.disabled = false;
         stopBtn.disabled = false;
         isHandlingScan = false;
-        setStatus("دوربین روشن است؛ بارکد را افقی داخل کادر بگیرید و «ثبت عکس و خواندن بارکد» را بزنید.");
+        setStatus("دوربین روشن است؛ بارکد را افقی داخل کادر آبی بگیرید و دکمه «ثبت عکس و خواندن بارکد» را بزنید.");
+
+        // پایش آرام پس‌زمینه برای تشخیص خودکار در صورت واضح بودن
+        liveScanTimer = setInterval(async () => {
+          if (isHandlingScan || videoEl.readyState < 2) return;
+          const raw = await decodeFromCanvas(buildCroppedCanvas(1));
+          if (raw && isValidIsbn13(raw)) {
+            isHandlingScan = true;
+            await stopCamera();
+            fillBookForm(raw, true);
+          }
+        }, 650);
       } catch (err) {
         await stopCamera();
-        setStatus("دسترسی به دوربین ممکن نشد یا مجوز مرورگر داده نشده است.");
+        setStatus("امکان باز کردن دوربین وجود ندارد؛ مجوز دوربین مرورگر را بررسی کنید.");
       }
     });
 
-captureBtn.addEventListener("click", async () => {
-  const videoEl = document.querySelector("#reader video");
-  if (!videoEl || !html5QrCode) {
-    setStatus("ابتدا دوربین را روشن کنید.");
-    return;
-  }
-  try {
-    const vw = videoEl.videoWidth || 1280;
-    const vh = videoEl.videoHeight || 720;
-    const cropW = Math.floor(vw * 0.75);
-    const cropH = Math.floor(vh * 0.35);
-    const sx = Math.floor((vw - cropW) / 2);
-    const sy = Math.floor((vh - cropH) / 2);
-
-    const canvas = document.createElement("canvas");
-    canvas.width = cropW;
-    canvas.height = cropH;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(videoEl, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
-
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.98));
-    const file = new File([blob], "barcode-crop.jpg", { type: "image/jpeg" });
-
-    const decoded = await html5QrCode.scanFile(file, true);
-    if (isValidIsbn13(decoded)) {
+    captureBtn.addEventListener("click", async () => {
+      if (!mediaStream || videoEl.readyState < 2) {
+        setStatus("ابتدا دوربین را روشن کنید.");
+        return;
+      }
+      setStatus("در حال تحلیل عکس گرفته‌شده از بارکد...");
+      const raw = (await decodeFromCanvas(buildCroppedCanvas(1.4))) || (await decodeFromCanvas(buildCroppedCanvas(1)));
+      if (!raw) {
+        setStatus("هیچ بارکدی در عکس تشخیص داده نشد؛ بارکد را صاف و پررنگ وسط کادر آبی بگیرید و دوباره دکمه را بزنید.");
+        return;
+      }
+      if (!isValidIsbn13(raw)) {
+        setStatus(`کد «${raw}» خوانده شد اما یک شابک ۱۳ رقمی معتبر (978/979) نیست؛ دوباره بارکد شابک را بگیرید.`);
+        return;
+      }
+      isHandlingScan = true;
       await stopCamera();
-      fillBookForm(decoded, true);
-    } else {
-      setStatus("شابک ۱۳ رقمی معتبر در عکس پیدا نشد؛ بارکد را افقی وسط کادر بگیرید و دوباره بزنید.");
-    }
-  } catch (err) {
-    setStatus("بارکد خوانده نشد؛ گوشی را کمی عقب‌تر یا جلوتر ببرید تا خطوط بارکد واضح و بدون سایه باشند.");
-  }
-});
+      fillBookForm(raw, true);
+    });
+
+    stopBtn.addEventListener("click", async () => {
+      await stopCamera();
+      setStatus("دوربین متوقف شد.");
+    });
 
     renderInvoiceList();
     loadExcelSourceInBackground();
