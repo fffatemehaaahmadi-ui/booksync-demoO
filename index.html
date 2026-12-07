@@ -393,7 +393,7 @@
           const cleanIsbn = String(row["شابک"] || row["ISBN"] || row["isbn"] || "").replace(/[^0-9]/g, "");
           if (cleanIsbn.length === 13) {
             loadedDb[cleanIsbn] = {
-              title: String(row["نام کتاب"] || row["عنوان"] || row["Title"] || "").trim(),
+              title: String(row["نام کتاب"] || row["عنوان کتاب"] || row["عنوان"] || row["Title"] || "").trim(),
               author: String(row["پدیدآور"] || row["نویسنده"] || row["Author"] || "").trim(),
               publisher: String(row["ناشر"] || row["Publisher"] || "").trim(),
               cut: String(row["قطع"] || row["Cut"] || "رقعی / شومیز").trim(),
@@ -444,7 +444,31 @@
     }
 
     function normalizeHeader(h) {
-      return String(h || "").replace(/[:：]/g, "").trim();
+      return String(h || "")
+        .replace(/[:：]/g, "")
+        .replace(/\u200c/g, " ")
+        .replace(/ي/g, "ی")
+        .replace(/ك/g, "ک")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function getBookTitleFromRow(normRow) {
+      const candidates = [
+        normRow["نام کتاب"],
+        normRow["عنوان کتاب"],
+        normRow["نام کالا"],
+        normRow["عنوان"],
+        normRow["کتاب"],
+        normRow["Title"],
+        normRow["BookTitle"],
+        normRow["ItemName"]
+      ];
+      for (const val of candidates) {
+        const s = String(val ?? "").trim();
+        if (s) return s;
+      }
+      return "";
     }
 
     function applySavedCustomTemplate(selectIt = true) {
@@ -453,7 +477,7 @@
         if (!raw) return false;
         const parsed = JSON.parse(raw);
         if (!Array.isArray(parsed.headers) || parsed.headers.length === 0) return false;
-        customTemplateHeaders = parsed.headers;
+        customTemplateHeaders = parsed.headers.map(normalizeHeader).filter(Boolean);
         customTemplateFileName = parsed.fileName || "قالب ذخیره شده";
         customOption.disabled = false;
         customOption.textContent = `قالب اکسل آپلودشده (${customTemplateFileName})`;
@@ -522,9 +546,7 @@
             const normRow = {};
             Object.keys(row).forEach((k) => { normRow[normalizeHeader(k)] = row[k]; });
 
-            const rawTitle = String(
-              normRow["نام کالا"] || normRow["نام کتاب"] || normRow["عنوان کتاب"] || normRow["عنوان"] || normRow["Title"] || ""
-            ).trim();
+            const rawTitle = getBookTitleFromRow(normRow);
             const qty = Number(normRow["تعداد"] || normRow["تعداد خرید"] || normRow["Qty"] || normRow["Quantity"] || 1);
             const price = Number(normRow["قیمت"] || normRow["فی فروش"] || normRow["فی"] || normRow["Price"] || normRow["UnitPrice"] || 0);
             const discount = Number(normRow["تخفیف"] || normRow["درصد تخفیف"] || normRow["Discount"] || normRow["DiscountPercent"] || 0);
@@ -546,9 +568,9 @@
           renderInvoiceList();
           setStatus(`قالب «${file.name}» ذخیره شد و ${importedRows.length} ردیف فاکتور وارد شد؛ خروجی طبق قالب شما ساخته می‌شود.`);
         } else if (firstRow.length > 0) {
-          setStatus(`قالب ستون‌های «${file.name}» (${firstRow.join(" | ")}) ذخیره شد و خروجی طبق قالب شما ساخته می‌شود.`);
+          setStatus(`قالب خالی «${file.name}» (${firstRow.join(" | ")}) ذخیره شد و خروجی طبق قالب شما ساخته می‌شود.`);
         } else {
-          setStatus("فایل اکسل خالی است یا سرستون معتبری در سطر اول ندارد.");
+          setStatus("فایل اکسل خالی است و هیچ ستون یا ردیف معتبری در آن پیدا نشد.");
         }
       } catch (err) {
         setStatus("خطا در خواندن فایل اکسل ورودی؛ مطمئن شوید فایل سالم است.");
@@ -636,18 +658,27 @@
 
     function mapItemToCustomHeader(item, headerName, index) {
       const h = normalizeHeader(headerName);
+      const lower = h.toLowerCase();
       const netPrice = Math.round(item.price * (1 - item.discount / 100));
 
-      if (h.includes("شابک") || h.includes("بارکد") || h.toLowerCase().includes("isbn") || h.toLowerCase().includes("barcode")) return item.isbn;
-      if (h.includes("عنوان") || h.includes("نام کتاب") || h.includes("نام کالا") || h.toLowerCase().includes("title")) return item.title;
-      if (h.includes("پدیدآور") || h.includes("نویسنده") || h.toLowerCase().includes("author")) return item.author || "-";
-      if (h.includes("ناشر") || h.toLowerCase().includes("publisher")) return item.publisher || "-";
-      if (h.includes("چاپ") || h.toLowerCase().includes("edition")) return item.edition;
-      if (h.includes("قطع") || h.includes("جلد") || h.toLowerCase().includes("size")) return item.cut;
-      if (h.includes("تعداد") || h.toLowerCase().includes("qty") || h.toLowerCase().includes("quantity")) return item.qty;
-      if (h.includes("خالص") || h.includes("تمام") || h.toLowerCase().includes("net")) return netPrice;
-      if (h.includes("قیمت") || h.includes("فی") || h.toLowerCase().includes("price")) return item.price;
-      if (h.includes("تخفیف") || h.toLowerCase().includes("discount")) return item.discount;
+      if (h.includes("شابک") || h.includes("بارکد") || lower.includes("isbn") || lower.includes("barcode")) return item.isbn;
+      if (
+        h.includes("نام کتاب") ||
+        h.includes("عنوان کتاب") ||
+        h.includes("نام کالا") ||
+        h.includes("عنوان") ||
+        h.includes("کتاب") ||
+        lower.includes("title") ||
+        lower.includes("book")
+      ) return item.title;
+      if (h.includes("پدیدآور") || h.includes("نویسنده") || lower.includes("author")) return item.author || "-";
+      if (h.includes("ناشر") || lower.includes("publisher")) return item.publisher || "-";
+      if (h.includes("چاپ") || lower.includes("edition")) return item.edition;
+      if (h.includes("قطع") || h.includes("جلد") || lower.includes("size")) return item.cut;
+      if (h.includes("تعداد") || lower.includes("qty") || lower.includes("quantity")) return item.qty;
+      if (h.includes("خالص") || h.includes("تمام") || lower.includes("net")) return netPrice;
+      if (h.includes("قیمت") || h.includes("فی") || lower.includes("price")) return item.price;
+      if (h.includes("تخفیف") || lower.includes("discount")) return item.discount;
       if (h.includes("ردیف") || h.includes("کد")) return index + 1;
       return "";
     }
