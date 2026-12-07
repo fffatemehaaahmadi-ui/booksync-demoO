@@ -104,6 +104,14 @@
     .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
     .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
     .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
+    .btn-sub-nav {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.25);
+      color: #fff;
+    }
+    .btn-sub-nav:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
     .row {
       display: flex;
       flex-wrap: wrap;
@@ -316,6 +324,7 @@
         <option value="radin">رادین (Radin)</option>
       </select>
       <button class="btn btn-accent" id="exportBtn">دانلود اکسل آماده حسابداری</button>
+      <button type="button" class="btn btn-sub-nav" id="goPricingBtn">خرید اشتراک</button>
     </div>
   </header>
 
@@ -444,9 +453,9 @@
 
     <!-- بخش چهارم: مدل درآمدی اشتراکی و خرید اشتراک -->
     <section class="card full" id="pricingSection">
-      <h2><span class="badge">اشتراک</span> مدل درآمدی اشتراکی و توجیه اقتصادی BookSync</h2>
+      <h2><span class="badge">اشتراک</span> مدل درآمدی اشتراکی و خرید اشتراک BookSync</h2>
       <p class="pricing-sub">
-        قیمت‌گذاری مبتنی بر ارزش‌آفرینی (Value-Based) با بازگشت سرمایه سریع برای مدیر فروشگاه — پلن موردنظر را برای فعال‌سازی/خرید انتخاب کنید.
+        قیمت‌گذاری مبتنی بر ارزش‌آفرینی (Value-Based) با بازگشت سرمایه سریع برای مدیر فروشگاه — پلن موردنظر را برای خرید انتخاب کنید.
       </p>
 
       <div class="pricing-grid">
@@ -605,6 +614,13 @@
     const stopBtn = document.getElementById("stopCamBtn");
     const videoEl = document.getElementById("camVideo");
     const scanGuide = document.getElementById("scanGuide");
+
+    document.getElementById("goPricingBtn").addEventListener("click", () => {
+      const target = document.getElementById("pricingSection");
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth" });
+      }
+    });
 
     function setStatus(msg) {
       statusEl.textContent = msg;
