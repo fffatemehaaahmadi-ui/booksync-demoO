@@ -15,6 +15,7 @@
       --primary: #1d4ed8;
       --primary-hover: #1e40af;
       --accent: #ea580c;
+      --purple: #7e22ce;
       --success: #15803d;
       --warn-bg: #fef3c7;
       --warn-border: #f59e0b;
@@ -211,6 +212,93 @@
       border-radius: 8px;
       border: 1px solid var(--border);
     }
+
+    /* بخش مدل درآمدی و خرید اشتراک */
+    .pricing-sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin: 0 0 14px;
+    }
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 900px) {
+      .pricing-grid { grid-template-columns: 1fr; }
+    }
+    .plan-card {
+      position: relative;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 16px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .plan-card.featured {
+      border: 2px solid var(--accent);
+      box-shadow: 0 6px 18px rgba(234, 88, 12, 0.09);
+    }
+    .plan-ribbon {
+      position: absolute;
+      top: -12px;
+      right: 50%;
+      transform: translateX(50%);
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .plan-header { text-align: center; }
+    .plan-title { margin: 4px 0 2px; font-size: 1.08rem; font-weight: 700; }
+    .plan-audience { font-size: 0.8rem; color: var(--muted); }
+    .plan-price {
+      margin: 12px 0 4px;
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+    .price-purple { color: var(--purple); }
+    .price-orange { color: var(--accent); }
+    .price-dark { color: #0f172a; }
+    .plan-subprice { font-size: 0.76rem; color: var(--muted); }
+    .plan-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 10px 0 4px;
+    }
+    .plan-features {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: 0.83rem;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .plan-features li::before {
+      content: "✓ ";
+      color: var(--success);
+      font-weight: 700;
+      margin-left: 4px;
+    }
+    .plan-footer { text-align: center; margin-top: auto; }
+    .plan-selected-banner {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      font-size: 0.84rem;
+      color: #1e3a8a;
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -316,7 +404,7 @@
       </form>
     </section>
 
-    <!-- بخش سوم: ایستگاه ویرایش زنده و خروجی دوگانه -->
+    <!-- بخش سوم: ایستگاه ویرایش زنده و خروجی -->
     <section class="card full">
       <div class="row" style="justify-content:space-between;">
         <h2 style="margin:0;"><span class="badge">گام ۳</span> ایستگاه ویرایش زنده BookSync (<span id="itemCount">0</span> عنوان ثبت‌شده)</h2>
@@ -352,6 +440,85 @@
         </div>
         <pre id="csvPreview">پس از تأیید کتاب، ساختار استاندارد ستون‌های حسابداری اینجا نمایش داده می‌شود.</pre>
       </div>
+    </section>
+
+    <!-- بخش چهارم: مدل درآمدی اشتراکی و خرید اشتراک -->
+    <section class="card full" id="pricingSection">
+      <h2><span class="badge">اشتراک</span> مدل درآمدی اشتراکی و توجیه اقتصادی BookSync</h2>
+      <p class="pricing-sub">
+        قیمت‌گذاری مبتنی بر ارزش‌آفرینی (Value-Based) با بازگشت سرمایه سریع برای مدیر فروشگاه — پلن موردنظر را برای فعال‌سازی/خرید انتخاب کنید.
+      </p>
+
+      <div class="pricing-grid">
+        <!-- بسته شارژی فصلی -->
+        <div class="plan-card">
+          <div class="plan-header">
+            <div class="plan-title">بسته شارژی فصلی</div>
+            <div class="plan-audience">مشتریان سنتی و پیک مهرماه</div>
+            <div class="plan-price price-purple">۳۵۰ هزار تومان</div>
+            <div class="plan-subprice">یک‌بار پرداخت — بدون محدودیت زمانی</div>
+            <div class="plan-divider"></div>
+          </div>
+          <ul class="plan-features">
+            <li>ثبت ۵۰۰ عنوان کالا (فاکتور یا بارکد)</li>
+            <li>رفع مقاومت در برابر اشتراک ماهانه</li>
+            <li>مناسب بازه‌های شلوغ و نمایشگاه کتاب</li>
+            <li>خروجی استاندارد هلو، سپیدار و رادین</li>
+          </ul>
+          <div class="plan-footer">
+            <button type="button" class="btn" style="width:100%;" onclick="selectSubscriptionPlan('بسته شارژی فصلی', '۳۵۰ هزار تومان (یک‌بار پرداخت)')">
+              خرید بسته شارژی
+            </button>
+          </div>
+        </div>
+
+        <!-- پلن سازمانی (پیشنهاد ویژه) -->
+        <div class="plan-card featured">
+          <div class="plan-ribbon">پیشنهاد ویژه</div>
+          <div class="plan-header">
+            <div class="plan-title">پلن سازمانی</div>
+            <div class="plan-audience">شهرکتاب‌ها و شرکت‌های پخش</div>
+            <div class="plan-price price-orange">۳ میلیون تومان / ماه</div>
+            <div class="plan-subprice">یا ۳۰ میلیون تومان سالانه (با ۲ ماه رایگان)</div>
+            <div class="plan-divider"></div>
+          </div>
+          <ul class="plan-features">
+            <li>ثبت نامحدود فاکتور پخش و بارکد</li>
+            <li>چند کاربر هم‌زمان (انباردار + حسابدار)</li>
+            <li>پشتیبانی از چند شابلون خروجی اکسل</li>
+            <li>پشتیبانی اختصاصی و اولویت پردازش</li>
+          </ul>
+          <div class="plan-footer">
+            <button type="button" class="btn btn-accent" style="width:100%;" onclick="selectSubscriptionPlan('پلن سازمانی', '۳ میلیون تومان / ماه')">
+              خرید پلن سازمانی
+            </button>
+          </div>
+        </div>
+
+        <!-- پلن پایه -->
+        <div class="plan-card">
+          <div class="plan-header">
+            <div class="plan-title">پلن پایه</div>
+            <div class="plan-audience">کتاب‌فروشی‌های مستقل</div>
+            <div class="plan-price price-dark">۱ میلیون تومان / ماه</div>
+            <div class="plan-subprice">یا ۱۰ میلیون تومان سالانه (با ۲ ماه رایگان)</div>
+            <div class="plan-divider"></div>
+          </div>
+          <ul class="plan-features">
+            <li>ثبت تا ۱۰۰ برگه فاکتور در ماه</li>
+            <li>اسکن بارکد مکمل نامحدود</li>
+            <li>خروجی برای ۱ سامانه مالی (مانند هلو، سپیدار یا رادین)</li>
+            <li>پشتیبانی آنلاین و آنبوردینگ کدینگ</li>
+          </ul>
+          <div class="plan-footer">
+            <button type="button" class="btn btn-primary" style="width:100%;" onclick="selectSubscriptionPlan('پلن پایه', '۱ میلیون تومان / ماه')">
+              خرید پلن پایه
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="plan-selected-banner" id="selectedPlanBanner"></div>
     </section>
   </div>
 
@@ -442,6 +609,14 @@
     function setStatus(msg) {
       statusEl.textContent = msg;
     }
+
+    window.selectSubscriptionPlan = function(planName, priceText) {
+      const banner = document.getElementById("selectedPlanBanner");
+      banner.style.display = "block";
+      banner.innerHTML = `
+        <strong>اشتراک انتخاب‌شده برای دمو:</strong> «${planName}» — تعرفه: <strong>${priceText}</strong>. در نسخه نهایی، این دکمه به درگاه پرداخت و پنل فعال‌سازی حساب کاربری متصل می‌شود.
+      `;
+    };
 
     function normalizeHeader(h) {
       return String(h || "")
