@@ -652,38 +652,40 @@
       }
     });
 
-    captureBtn.addEventListener("click", async () => {
-      const videoEl = document.querySelector("#reader video");
-      if (!videoEl || !html5QrCode) {
-        setStatus("ابتدا دوربین را روشن کنید.");
-        return;
-      }
-      try {
-        const canvas = document.createElement("canvas");
-        canvas.width = videoEl.videoWidth || 1280;
-        canvas.height = videoEl.videoHeight || 720;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+captureBtn.addEventListener("click", async () => {
+  const videoEl = document.querySelector("#reader video");
+  if (!videoEl || !html5QrCode) {
+    setStatus("ابتدا دوربین را روشن کنید.");
+    return;
+  }
+  try {
+    const vw = videoEl.videoWidth || 1280;
+    const vh = videoEl.videoHeight || 720;
+    const cropW = Math.floor(vw * 0.75);
+    const cropH = Math.floor(vh * 0.35);
+    const sx = Math.floor((vw - cropW) / 2);
+    const sy = Math.floor((vh - cropH) / 2);
 
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.95));
-        const file = new File([blob], "barcode-capture.jpg", { type: "image/jpeg" });
+    const canvas = document.createElement("canvas");
+    canvas.width = cropW;
+    canvas.height = cropH;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(videoEl, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
 
-        const decoded = await html5QrCode.scanFile(file, true);
-        if (isValidIsbn13(decoded)) {
-          await stopCamera();
-          fillBookForm(decoded, true);
-        } else {
-          setStatus("در عکس گرفته‌شده شابک ۱۳ رقمی معتبر پیدا نشد؛ کمی واضح‌تر بگیرید و دوباره دکمه را بزنید.");
-        }
-      } catch (err) {
-        setStatus("بارکد در عکس تشخیص داده نشد؛ فاصله دوربین را با بارکد تنظیم کنید و دوباره دکمه عکس را بزنید.");
-      }
-    });
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.98));
+    const file = new File([blob], "barcode-crop.jpg", { type: "image/jpeg" });
 
-    stopBtn.addEventListener("click", async () => {
+    const decoded = await html5QrCode.scanFile(file, true);
+    if (isValidIsbn13(decoded)) {
       await stopCamera();
-      setStatus("دوربین متوقف شد.");
-    });
+      fillBookForm(decoded, true);
+    } else {
+      setStatus("شابک ۱۳ رقمی معتبر در عکس پیدا نشد؛ بارکد را افقی وسط کادر بگیرید و دوباره بزنید.");
+    }
+  } catch (err) {
+    setStatus("بارکد خوانده نشد؛ گوشی را کمی عقب‌تر یا جلوتر ببرید تا خطوط بارکد واضح و بدون سایه باشند.");
+  }
+});
 
     renderInvoiceList();
     loadExcelSourceInBackground();
