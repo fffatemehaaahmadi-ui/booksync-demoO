@@ -22,6 +22,10 @@
       --soft: #f8fafc;
     }
     * { box-sizing: border-box; }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
     body {
       margin: 0;
       font-family: Tahoma, "Vazirmatn", sans-serif;
@@ -38,13 +42,16 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
+      width: 100%;
     }
-    .brand h1 { margin: 0; font-size: 1.25rem; }
-    .brand p { margin: 2px 0 0; color: #cbd5e1; font-size: 0.85rem; }
+    .brand { min-width: 0; max-width: 100%; }
+    .brand h1 { margin: 0; font-size: 1.2rem; word-wrap: break-word; }
+    .brand p { margin: 4px 0 0; color: #cbd5e1; font-size: 0.84rem; }
     .container {
       max-width: 1200px;
+      width: 100%;
       margin: 20px auto;
-      padding: 0 16px;
+      padding: 0 14px;
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 18px;
@@ -56,11 +63,20 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 18px;
+      padding: 16px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      min-width: 0;
+      max-width: 100%;
     }
     .full { grid-column: 1 / -1; }
-    h2 { margin: 0 0 10px; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 1.02rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
     .badge {
       background: #e0e7ff;
       color: #1e40af;
@@ -68,16 +84,18 @@
       padding: 2px 8px;
       border-radius: 999px;
       font-weight: 600;
+      flex-shrink: 0;
     }
     .btn {
       border: 1px solid var(--border);
       background: #fff;
       color: var(--text);
-      padding: 8px 13px;
+      padding: 8px 12px;
       border-radius: 8px;
       cursor: pointer;
       font-family: inherit;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
+      max-width: 100%;
     }
     .btn:hover:not(:disabled) { background: #f1f5f9; }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -85,11 +103,19 @@
     .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
     .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
     .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      align-items: center;
+      min-width: 0;
+      max-width: 100%;
+    }
     .cam-wrap {
       position: relative;
       width: 100%;
-      min-height: 240px;
+      min-height: 220px;
       border: 2px dashed #94a3b8;
       border-radius: 10px;
       overflow: hidden;
@@ -119,10 +145,16 @@
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
-    @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) {
+      .form-grid { grid-template-columns: 1fr; }
+      header { padding: 14px 16px; }
+      .brand h1 { font-size: 1.05rem; }
+      .cam-actions .btn { flex: 1 1 auto; text-align: center; }
+    }
     label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 3px; }
     input, select {
       width: 100%;
+      max-width: 100%;
       padding: 8px 10px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -150,6 +182,7 @@
       padding: 8px 10px;
       border-radius: 8px;
       margin-top: 8px;
+      word-wrap: break-word;
     }
     .multi-print-alert {
       background: var(--warn-bg);
@@ -202,7 +235,7 @@
     <section class="card">
       <h2><span class="badge">گام ۱</span> اسکن بارکد شابک پشت جلد</h2>
 
-      <div class="row">
+      <div class="row cam-actions">
         <button class="btn btn-primary" id="startCamBtn">روشن کردن دوربین</button>
         <button class="btn btn-success" id="captureScanBtn" disabled>ثبت عکس و خواندن بارکد</button>
         <button class="btn" id="stopCamBtn" disabled>قطع دوربین</button>
@@ -214,7 +247,7 @@
       </div>
 
       <div class="row" style="margin-bottom:0;">
-        <input type="text" id="manualIsbn" placeholder="وارد کردن دستی شابک ۱۳ رقمی..." style="flex:1;" />
+        <input type="text" id="manualIsbn" placeholder="وارد کردن دستی شابک ۱۳ رقمی..." style="flex:1;min-width:160px;" />
         <button class="btn" id="lookupBtn">فراخوانی</button>
       </div>
       <div class="status" id="statusMsg">
